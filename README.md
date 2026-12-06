@@ -19,25 +19,38 @@ through a Bastion Host in VPC A.
 ## Architecture
 
 ```mermaid
-flowchart LR
-    User[Local Machine] -->|Public SSH| Bastion["ewb-bastion\n10.10.1.10"]
+flowchart TB
+    User["USER"]
+    IGW["Internet Gateway"]
 
-    subgraph VPC_A["VPC A: ewb-vpc-a / 10.10.0.0/16"]
-        PublicSubnet["Public Subnet\n10.10.1.0/24"]
-        AppA["ewb-app-a\n10.10.2.10"]
-        IGW["Internet Gateway"]
+    subgraph VPC_A["VPC-A"]
+        direction LR
+        PublicSubnet["Public Subnet"]
+        Bastion["Bastion Host<br/>ewb-bastion"]
+        PrivateSubnetA["Private Subnet"]
+        AppA["ewb-app-a<br/>10.10.2.10"]
         PublicSubnet --- Bastion
-        Bastion -. ProxyJump .-> AppA
+        PublicSubnet --> PrivateSubnetA
+        PrivateSubnetA --- AppA
     end
 
-    subgraph VPC_B["VPC B: ewb-vpc-b / 10.20.0.0/16"]
-        AppB["ewb-app-b\n10.20.1.82"]
+    subgraph Peering[" "]
+        direction LR
+        PeeringConnection((" "))
     end
 
-    PublicSubnet --- IGW
-    AppA <-->|VPC Peering| AppB
+    subgraph VPC_B["VPC-B"]
+        direction LR
+        PrivateSubnetB["Private Subnet"]
+        AppB["ewb-app-b<br/>10.20.1.82"]
+        PrivateSubnetB --- AppB
+    end
+
+    User --> IGW
+    IGW --> PublicSubnet
+    PrivateSubnetA <-->|VPC Peering| PeeringConnection
+    PeeringConnection <-->|VPC Peering| PrivateSubnetB
 ```
-
 ## Objectives
 
 - Create two isolated VPCs with non-overlapping CIDR blocks.
